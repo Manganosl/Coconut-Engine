@@ -30,4 +30,50 @@ class NotePathGroup extends FlxTypedGroup<NotePath> {
 		field = null;
 		super.destroy();
 	}
+
+	public function findPath(lane:Int){
+		return paths.get(lane);
+	}
+
+	public function getPath(lane:Int){
+		var path = paths.get(lane);
+		if(path == null){
+			path = new NotePath(lane, this);
+			path.cameras = cameras;
+			add(path);
+			paths.set(lane, path);
+		}
+		return path;
+	}
+
+	public function hideFrom(keyCount:Int){
+		for(lane => path in paths){
+			if(lane < keyCount) continue;
+			path.hide();
+		}
+	}
+
+	public function updatePaths(beat:Float, songPosition:Float, playbackRate:Float, songSpeed:Float, spawnTime:Float, camBaseL:Float, camBaseT:Float, camBaseR:Float, camBaseB:Float){
+		final modManager = ModManager.instance;
+		if(modManager == null){
+			visible = false;
+			return;
+		}
+
+		final camL:Float = camBaseL - cameraMargin;
+		final camT:Float = camBaseT - cameraMargin;
+		final camR:Float = camBaseR + cameraMargin;
+		final camB:Float = camBaseB + cameraMargin;
+
+		for(path in paths)
+			path.visible = false;
+
+		if(field.exists && field.alive){
+			for(strum in field.members){
+				if(strum != null && strum.exists && strum.alive && !strum.leaving)
+					getPath(strum.noteData).rebuild(strum, modManager, field.player, beat, songPosition, playbackRate, songSpeed, spawnTime, camL, camT, camR, camB);
+			}
+		}
+		visible = true;
+	}
 }

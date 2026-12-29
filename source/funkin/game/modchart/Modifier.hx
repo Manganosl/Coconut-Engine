@@ -211,6 +211,7 @@ class Modifier implements flixel.util.FlxDestroyUtil.IFlxDestroyable {
     public function updateReceptor(beat:Float, receptor:StrumNote, pos:DrawInstruction, player:Int){}
 	public function updateNote(beat:Float, note:Note, pos:DrawInstruction, player:Int){}
 	public function getPos(time:Float, diff:Float, tDiff:Float, beat:Float, pos:DrawInstruction, data:Int, player:Int, obj:FlxSprite)return pos;
+	public function getPathPoint(diff:Float, pos:DrawInstruction, data:Int, player:Int):DrawInstruction return pos;
 
     public function update(elapsed:Float){}
 

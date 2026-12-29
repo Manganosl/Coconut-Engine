@@ -183,6 +183,8 @@ class PlayField extends FlxTypedSpriteContainer<StrumNote> {
 			}
 		}
 
+		if(notePathGroup != null) notePathGroup.hideFrom(keyCount);
+
 		if(notes != null){
 			var i:Int = notes.length - 1;
 			while (i >= 0){
@@ -461,6 +463,7 @@ class PlayField extends FlxTypedSpriteContainer<StrumNote> {
 		}
 	}
 
-	// This will do something, I promise
-	public inline function updateNotePaths(curDecBeat:Float, songPosition:Float, playbackRate:Float, songSpeed:Float, spawnTime:Float, camBaseL:Float, camBaseT:Float, camBaseR:Float, camBaseB:Float):Void {}
+	public inline function updateNotePaths(curDecBeat:Float, songPosition:Float, playbackRate:Float, songSpeed:Float, spawnTime:Float, camBaseL:Float, camBaseT:Float, camBaseR:Float, camBaseB:Float):Void {
+		notePathGroup.updatePaths(curDecBeat, songPosition, playbackRate, songSpeed, spawnTime, camBaseL, camBaseT, camBaseR, camBaseB);
+	}
 }

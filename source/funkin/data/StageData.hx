@@ -3,7 +3,10 @@ package funkin.data;
 import openfl.utils.Assets;
 import haxe.Json;
 import funkin.data.Song;
+import funkin.states.PlayState;
 import funkin.scripting.objects.ModchartSprite;
+
+using StringTools;
 
 typedef StageFile = {
 	var directory:String;
@@ -102,9 +105,17 @@ class StageData {
 		var stageFile:StageFile = getStageFile(stage);
 		if(stageFile == null) { //preventing crashes
 			forceNextDirectory = '';
+			PlayState.stageUI = "normal";
 		} else {
 			forceNextDirectory = stageFile.directory;
+			PlayState.stageUI = getStageUI(stageFile);
 		}
+	}
+
+	public static function getStageUI(stageFile:StageFile):String {
+		if(stageFile.stageUI != null && stageFile.stageUI.trim().length > 0)
+			return stageFile.stageUI;
+		return stageFile.isPixelStage ? "pixel" : "normal";
 	}
 
 	public static function getStageFile(stage:String):StageFile {

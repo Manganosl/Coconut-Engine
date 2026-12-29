@@ -16,8 +16,10 @@
     },
     {
       "name": "moonchart",
-      "type": "haxelib",
-      "version": "0.5.1"
+      "type": "git",
+      "dir": null,
+      "ref": "coconut",
+      "url": "https://github.com/Manganosl/moonchart"
     },
     {
       "name": "lime",
@@ -54,8 +56,8 @@
       "name": "hxcpp",
       "type": "git",
       "dir": null,
-      "ref": "master",
-      "url": "https://github.com/CodenameCrew/cne-hxcpp"
+      "ref": "funkin",
+      "url": "https://github.com/FunkinCrew/hxcpp"
     },
     {
       "name": "hxvlc",

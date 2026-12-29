@@ -41,15 +41,15 @@
 
 # 23/12/2026
 - [X] Fix Modchart Editor grid not adapting to BPM changes (Delete ChartingGridSprite) **Fixed 24/12/2026**
-- [ ] Fix rare bug where arrow path meshes get abandoned
+- [X] Fix rare bug where arrow path meshes get abandoned **I think its fixed? 29/12/2026**
 - [X] Fix memory leak related to custom sustain drawing **Fixed 23/12/2026**
-- [ ] Posibly modify moonchart so scroll speed and velocity changes from OSU charts are parsed too?
-- [ ] Fix moonchart detecting a space at the start of each song name from osu charts ("Title: SongName" the space at the start is detected too)
-- [ ] Fix chart editor's custom event UI elements not being added at the right z-indexes
-- [ ] Fix chart editor crashing when opening a song with a pixel stage without loading the song on PlayState previously
+- [X] Posibly modify moonchart so scroll speed and velocity changes from OSU charts are parsed too? (Velocity Scroll changes from osu are Non-Destructive) **Done 27/12/2026 (It wasn't THAT hard)**
+- [X] Fix moonchart detecting a space at the start of each song name from osu charts ("Title: SongName" the space at the start is detected too) **Fixed 27/12/2026 (This was the easy one)**
+- [X] Fix chart editor's custom event UI elements not being added at the right z-indexes **Fixed 28/12/2026 (Just add them in inverse order)**
+- [X] Fix chart editor crashing when opening a song with a pixel stage without loading the song on PlayState previously **Fixed 28/12/2026 (It was a dumb fix)**
 - [X] Fix sustains being able to stretch from +inf to -inf (To make tangents smooth) **Fixed 25/12/2026**
-- [X] Fix the whole sustain having the same scale instead of scale per sample. **Fixed 25/12/2026  (Oh my god this looks so much better)**
+- [X] Fix the whole sustain having the same scale instead of scale per sample. **Fixed 25/12/2026 (Oh my god this looks so much better)**
 
 # 25/12/2026
-- [ ] Make new Path clases (Should fix all previous problems with paths)
+- [X] Make new Path clases (Should fix all previous problems with paths) **Done 29/12/2026**
 - [X] Finish the new BPM shit, I left 2 different BPM handling methods **Done 25/12/2026**

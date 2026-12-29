@@ -54,6 +54,9 @@ class WindowUtil {
 		Lib.application.window.onClose.add(function () {
 			if(onClosing != null) onClosing();
 			if(onEditorClosing != null) onEditorClosing();
+			#if (cpp && windows)
+			CppBackend.removeNotificationIcon();
+			#end
 			if(preventClose) Lib.application.window.onClose.cancel();
 		});
 	}
@@ -193,6 +196,18 @@ class WindowUtil {
 		return win;
 	}
 
+	public static function setWindowIcon(path:String, ?win:Window):Bool {
+		#if (cpp && windows)
+		if(path.toLowerCase().endsWith(".ico"))
+			return CppBackend.setWindowIcon(sys.FileSystem.fullPath(path), handleOf(win));
+		#end
+
+		var image = lime.graphics.Image.fromFile(path);
+		if(image == null) return false;
+		getWindow(win).setIcon(image);
+		return true;
+	}
+
 	#if (cpp && windows)
 	static inline function handleOf(?win:Window):Float {
 		var w = getWindow(win);
@@ -222,6 +237,39 @@ class WindowUtil {
 
 	public static function setAlwaysOnTop(bool:Bool, ?win:Window):Bool
 		return CppBackend.setWindowTopmost(bool, handleOf(win));
+
+	public static function setWindowTaskbarIcon(show:Bool, ?win:Window)
+		CppBackend.setWindowTaskbarIcon(show, handleOf(win));
+
+	public static function setWindowButtons(close:Bool = true, minimize:Bool = true, maximize:Bool = true, ?win:Window)
+		CppBackend.setWindowButtons(close, minimize, maximize, handleOf(win));
+
+	public static function getCursorPosition():FlxPoint
+		return FlxPoint.get(CppBackend.getCursorX(), CppBackend.getCursorY());
+
+	public static function setCursorPosition(x:Int, y:Int):Bool
+		return CppBackend.setCursorPosition(x, y);
+
+	public static function getSystemVolume():Float
+		return CppBackend.getSystemVolume();
+
+	public static function setSystemVolume(level:Float):Bool
+		return CppBackend.setSystemVolume(level);
+
+	public static function getSystemMute():Bool
+		return CppBackend.getSystemMute();
+
+	public static function setSystemMute(mute:Bool):Bool
+		return CppBackend.setSystemMute(mute);
+
+	public static function sendNotification(title:String, text:String, ?win:Window):Bool
+		return CppBackend.sendNotification(title, text, handleOf(win));
+
+	public static function focusWindow(?win:Window):Bool
+		return CppBackend.focusWindow(handleOf(win));
+
+	public static function isWindowFocused(?win:Window):Bool
+		return CppBackend.isWindowFocused(handleOf(win));
 
 	public static function setDarkMode(?win:Window)
 		CppBackend.setWindowColorMode(true, handleOf(win));
@@ -299,6 +347,20 @@ class WindowUtil {
 	public static function setWindowTransparent(?win:Window){}
 	public static function resetWindowColorTransparency(?win:Window){}
 	public static function hasWindowsVersion(vers:String = "10"){return false;}
+	public static function setWindowTaskbarIcon(show:Bool, ?win:Window){}
+	public static function setWindowButtons(close:Bool = true, minimize:Bool = true, maximize:Bool = true, ?win:Window){}
+	public static function getCursorPosition():FlxPoint {return FlxPoint.get(0, 0);}
+	public static function setCursorPosition(x:Int, y:Int):Bool {return false;}
+	public static function getSystemVolume():Float {return -1;}
+	public static function setSystemVolume(level:Float):Bool {return false;}
+	public static function getSystemMute():Bool {return false;}
+	public static function setSystemMute(mute:Bool):Bool {return false;}
+	public static function sendNotification(title:String, text:String, ?win:Window):Bool {return false;}
+	public static function focusWindow(?win:Window):Bool {
+		getWindow(win).focus();
+		return true;
+	}
+	public static function isWindowFocused(?win:Window):Bool {return false;}
 	public static function setDarkMode(?win:Window){}
 	public static function setLightMode(?win:Window){}
 	public static function setWindowColorMode(isDarkMode:Bool = false, redrawHeader:Bool = false, ?win:Window){}

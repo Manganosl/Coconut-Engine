@@ -321,8 +321,10 @@ class ChartEditorUI extends FlxSpriteContainer implements UIEventHandler.UIEvent
 		objY += 40;
 		stageDropDown = new UIDropDownMenu(objX, objY + 52, [''], function(id:Int, stage:String)
 		{
+			var wasPixel:Bool = PlayState.isPixelStage;
 			PlayState.SONG.stage = stage;
 			StageData.loadDirectory(PlayState.SONG);
+			if(wasPixel != PlayState.isPixelStage) charter.reloadNotes();
 		});
 		
 		addLabel(tab_group, stepperMania, 'Mania:', 80);
@@ -1984,8 +1986,7 @@ class ChartEditorUI extends FlxSpriteContainer implements UIEventHandler.UIEvent
 		for (n => p in definition)
 			eventParamValues.push(values != null && values[n] != null ? values[n] : ChartEventParams.defaultOf(p));
 
-		var dropDowns:Array<UIDropDownMenu> = [];
-		var pickers:Array<UIHSVPicker> = [];
+		var overlays:Array<FlxSprite> = [];
 		for(n => p in definition){
 			var wx:Float = 10 + (n % 2) * 150;
 			var wy:Float = eventParamsY + Std.int(n / 2) * 40;
@@ -2018,32 +2019,29 @@ class ChartEditorUI extends FlxSpriteContainer implements UIEventHandler.UIEvent
 					var parsed:Null<Int> = Std.parseInt(current);
 					var drop:UIDropDownMenu = new UIDropDownMenu(wx, wy, ChartEventParams.playerNames(), function(id:Int, label:String) setEventParam(n, Std.string(id)), 120);
 					drop.selectedIndex = parsed == null ? 0 : parsed;
-					dropDowns.push(drop);
 					widget = drop;
 				case TPlayerAll:
 					var parsed:Null<Int> = Std.parseInt(current);
 					var names:Array<String> = ['All'].concat(ChartEventParams.playerNames());
 					var drop:UIDropDownMenu = new UIDropDownMenu(wx, wy, names, function(id:Int, label:String) setEventParam(n, Std.string(id - 1)), 120);
 					drop.selectedIndex = parsed == null || parsed < 0 ? 0 : parsed + 1;
-					dropDowns.push(drop);
 					widget = drop;
 				case TDropDown(choices):
 					var drop:UIDropDownMenu = new UIDropDownMenu(wx, wy, choices, function(id:Int, label:String) setEventParam(n, label), 120);
 					drop.selectedLabel = current;
-					dropDowns.push(drop);
 					widget = drop;
 				case TColor:
 					var picker:UIHSVPicker = new UIHSVPicker(wx, wy, 120);
 					picker.setColorFromHex(current);
 					picker.onChange = function() setEventParam(n, picker.hexString());
-					pickers.push(picker);
 					widget = picker;
 			}
 			if(hasLabel) addLabel(eventParamsGroup, widget, p.name, 120);
-			if(!Std.isOfType(widget, UIDropDownMenu) && !Std.isOfType(widget, UIHSVPicker)) eventParamsGroup.add(widget);
+			if(Std.isOfType(widget, UIDropDownMenu) || Std.isOfType(widget, UIHSVPicker)) overlays.push(widget);
+			else eventParamsGroup.add(widget);
 		}
-		for(d in dropDowns) eventParamsGroup.add(d);
-		for(c in pickers) eventParamsGroup.add(c);
+		overlays.reverse();
+		for(o in overlays) eventParamsGroup.add(o);
 
 		var bottom:Float = eventParamsY;
 		for(m in eventParamsGroup.members){

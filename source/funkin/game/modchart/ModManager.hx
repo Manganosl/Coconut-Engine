@@ -593,6 +593,15 @@ class ModManager implements flixel.util.FlxDestroyUtil.IFlxDestroyable {
 		note.clip(playField.members[note.noteData]);
 	}
 
+	public function applyPathPoint(diff:Float, pos:DrawInstruction, data:Int, player:Int){
+		if (activeMods[player] != null){
+			flushActiveMods(player);
+			for (mod in activeNoteModObjs[player])
+				pos = mod.getPathPoint(diff, pos, data, player);
+		}
+		return pos;
+	}
+
 	public inline function getVisPos(songPos:Float=0, strumTime:Float=0, songSpeed:Float=1){
 		scrollSpeed = songSpeed;
 		return -(0.45 * (songPos - strumTime) * songSpeed);

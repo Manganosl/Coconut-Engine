@@ -465,8 +465,8 @@ class ModchartNote extends FunkinSprite {
 
 		final textureWidth:Float = textureGraphic.width;
 		final textureHeight:Float = textureGraphic.height;
-		final insetU:Float = textureWidth;
-		final insetV:Float = textureHeight;
+		final insetU:Float = 0.5 / textureWidth;
+		final insetV:Float = 0.5 / textureHeight;
 		final leftU:Float = textureFrame.frame.x / textureWidth + insetU;
 		final rightU:Float = (textureFrame.frame.x + textureFrame.frame.width) / textureWidth - insetU;
 		final topV:Float = textureFrame.frame.y / textureHeight + insetV;

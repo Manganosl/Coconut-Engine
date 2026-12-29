@@ -11,6 +11,7 @@ import funkin.backend.utils.WindowUtil.MessageBoxType;
     <lib name="dwmapi.lib" if="windows" />
     <lib name="shell32.lib" if="windows" />
     <lib name="gdi32.lib" if="windows" />
+    <lib name="ole32.lib" if="windows" />
 </target>
 ')
 @:cppFileCode('
@@ -35,6 +36,10 @@ import funkin.backend.utils.WindowUtil.MessageBoxType;
 #include <stdint.h>
 #include <stdio.h>
 #include <Shlobj.h>
+#include <shellapi.h>
+#include <objbase.h>
+#include <mmdeviceapi.h>
+#include <endpointvolume.h>
 
 #include <chrono>
 #include <thread>
@@ -46,6 +51,7 @@ import funkin.backend.utils.WindowUtil.MessageBoxType;
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "Shell32.lib")
 #pragma comment(lib, "gdi32.lib")
+#pragma comment(lib, "ole32.lib")
 
 HWND resolveWindow(double h)
 {
@@ -155,6 +161,32 @@ int screenCapture(int x, int y, int w, int h, LPCSTR fname)
     HPALETTE hpal = NULL;
     if(SaveToFile(hBitmap, fname)) return 1;
     return 0;
+}
+
+bool comReady = false;
+bool trayIconAdded = false;
+NOTIFYICONDATAW trayData;
+
+IAudioEndpointVolume* getEndpointVolume()
+{
+	if (!comReady) {
+		CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+		comReady = true;
+	}
+
+	IMMDeviceEnumerator* enumerator = NULL;
+	if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), NULL, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&enumerator)))
+		return NULL;
+
+	IMMDevice* device = NULL;
+	HRESULT result = enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device);
+	enumerator->Release();
+	if (FAILED(result)) return NULL;
+
+	IAudioEndpointVolume* volume = NULL;
+	result = device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, NULL, (void**)&volume);
+	device->Release();
+	return SUCCEEDED(result) ? volume : NULL;
 }
 ')
 #elseif linux
@@ -311,6 +343,40 @@ class CppBackend {
 		return SetWindowPos(window, topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) != 0;
 	")
 	public static function setWindowTopmost(topmost:Bool, handle:Float):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		HWND window = resolveWindow(handle);
+		if (window == NULL || !IsWindow(window)) return false;
+		if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+		if (GetForegroundWindow() == window) return true;
+
+		DWORD thisThread = GetCurrentThreadId();
+		HWND current = GetForegroundWindow();
+		DWORD currentThread = current != NULL ? GetWindowThreadProcessId(current, NULL) : 0;
+		bool attached = currentThread != 0 && currentThread != thisThread && AttachThreadInput(thisThread, currentThread, TRUE);
+
+		keybd_event(VK_MENU, 0, 0, 0);
+		keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0);
+
+		BringWindowToTop(window);
+		SetForegroundWindow(window);
+		SetActiveWindow(window);
+		SetFocus(window);
+
+		if (attached) AttachThreadInput(thisThread, currentThread, FALSE);
+		return GetForegroundWindow() == window;
+	")
+	public static function focusWindow(handle:Float):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		HWND window = resolveWindow(handle);
+		return window != NULL && GetForegroundWindow() == window;
+	")
+	public static function isWindowFocused(handle:Float):Bool {
 		return false;
 	}
 
@@ -472,6 +538,170 @@ class CppBackend {
     ')
 	public static function hideDesktopIcons(hide:Bool){
 	}
+
+	@:functionCode("
+		HWND window = resolveWindow(handle);
+		if (window == NULL) return false;
+
+		HICON bigIcon = (HICON)LoadImageA(NULL, path.utf8_str(), IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_LOADFROMFILE);
+		HICON smallIcon = (HICON)LoadImageA(NULL, path.utf8_str(), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_LOADFROMFILE);
+		if (bigIcon == NULL && smallIcon == NULL) return false;
+
+		if (bigIcon != NULL) SendMessage(window, WM_SETICON, ICON_BIG, (LPARAM)bigIcon);
+		if (smallIcon != NULL) SendMessage(window, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon);
+		return true;
+	")
+	public static function setWindowIcon(path:String, handle:Float):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		HWND window = resolveWindow(handle);
+		if (window == NULL) return;
+
+		bool wasVisible = IsWindowVisible(window);
+		if (wasVisible) ShowWindow(window, SW_HIDE);
+
+		LONG_PTR style = GetWindowLongPtr(window, GWL_EXSTYLE);
+		if (show) style = (style | WS_EX_APPWINDOW) & ~WS_EX_TOOLWINDOW;
+		else style = (style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW;
+		SetWindowLongPtr(window, GWL_EXSTYLE, style);
+
+		if (wasVisible) ShowWindow(window, SW_SHOW);
+	")
+	public static function setWindowTaskbarIcon(show:Bool, handle:Float):Void {}
+
+	@:functionCode("
+		HWND window = resolveWindow(handle);
+		if (window == NULL) return;
+
+		bool anyButton = close || minimize || maximize;
+		LONG_PTR style = GetWindowLongPtr(window, GWL_STYLE);
+		style = anyButton ? (style | WS_SYSMENU) : (style & ~WS_SYSMENU);
+		style = minimize ? (style | WS_MINIMIZEBOX) : (style & ~WS_MINIMIZEBOX);
+		style = maximize ? (style | WS_MAXIMIZEBOX) : (style & ~WS_MAXIMIZEBOX);
+		SetWindowLongPtr(window, GWL_STYLE, style);
+
+		HMENU menu = GetSystemMenu(window, FALSE);
+		if (menu != NULL) EnableMenuItem(menu, SC_CLOSE, MF_BYCOMMAND | (close ? MF_ENABLED : MF_GRAYED));
+
+		SetWindowPos(window, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+	")
+	public static function setWindowButtons(close:Bool, minimize:Bool, maximize:Bool, handle:Float):Void {}
+
+	@:functionCode("
+		POINT point;
+		GetCursorPos(&point);
+		return (int)point.x;
+	")
+	public static function getCursorX():Int {
+		return 0;
+	}
+
+	@:functionCode("
+		POINT point;
+		GetCursorPos(&point);
+		return (int)point.y;
+	")
+	public static function getCursorY():Int {
+		return 0;
+	}
+
+	@:functionCode("return SetCursorPos(x, y) != 0;")
+	public static function setCursorPosition(x:Int, y:Int):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		IAudioEndpointVolume* endpoint = getEndpointVolume();
+		if (endpoint == NULL) return -1.0;
+
+		float level = 0;
+		endpoint->GetMasterVolumeLevelScalar(&level);
+		endpoint->Release();
+		return (double)level;
+	")
+	public static function getSystemVolume():Float {
+		return -1;
+	}
+
+	@:functionCode("
+		IAudioEndpointVolume* endpoint = getEndpointVolume();
+		if (endpoint == NULL) return false;
+
+		float clamped = level < 0 ? 0 : (level > 1 ? 1 : (float)level);
+		bool ok = SUCCEEDED(endpoint->SetMasterVolumeLevelScalar(clamped, NULL));
+		endpoint->Release();
+		return ok;
+	")
+	public static function setSystemVolume(level:Float):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		IAudioEndpointVolume* endpoint = getEndpointVolume();
+		if (endpoint == NULL) return false;
+
+		BOOL muted = FALSE;
+		endpoint->GetMute(&muted);
+		endpoint->Release();
+		return muted == TRUE;
+	")
+	public static function getSystemMute():Bool {
+		return false;
+	}
+
+	@:functionCode("
+		IAudioEndpointVolume* endpoint = getEndpointVolume();
+		if (endpoint == NULL) return false;
+
+		bool ok = SUCCEEDED(endpoint->SetMute(mute ? TRUE : FALSE, NULL));
+		endpoint->Release();
+		return ok;
+	")
+	public static function setSystemMute(mute:Bool):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		HWND window = resolveWindow(handle);
+		if (window == NULL) return false;
+
+		if (trayIconAdded && trayData.hWnd != window) {
+			Shell_NotifyIconW(NIM_DELETE, &trayData);
+			trayIconAdded = false;
+		}
+
+		HICON icon = (HICON)SendMessage(window, WM_GETICON, ICON_SMALL, 0);
+		if (icon == NULL) icon = (HICON)SendMessage(window, WM_GETICON, ICON_BIG, 0);
+		if (icon == NULL) icon = LoadIcon(NULL, IDI_APPLICATION);
+
+		ZeroMemory(&trayData, sizeof(trayData));
+		trayData.cbSize = sizeof(trayData);
+		trayData.hWnd = window;
+		trayData.uID = 1;
+		trayData.uFlags = NIF_ICON | NIF_TIP | NIF_INFO;
+		trayData.hIcon = icon;
+		trayData.hBalloonIcon = icon;
+		trayData.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON;
+		MultiByteToWideChar(CP_UTF8, 0, title.utf8_str(), -1, trayData.szInfoTitle, 64);
+		MultiByteToWideChar(CP_UTF8, 0, text.utf8_str(), -1, trayData.szInfo, 256);
+		MultiByteToWideChar(CP_UTF8, 0, title.utf8_str(), -1, trayData.szTip, 128);
+
+		bool ok = Shell_NotifyIconW(trayIconAdded ? NIM_MODIFY : NIM_ADD, &trayData) != 0;
+		if (ok) trayIconAdded = true;
+		return ok;
+	")
+	public static function sendNotification(title:String, text:String, handle:Float):Bool {
+		return false;
+	}
+
+	@:functionCode("
+		if (!trayIconAdded) return;
+		Shell_NotifyIconW(NIM_DELETE, &trayData);
+		trayIconAdded = false;
+	")
+	public static function removeNotificationIcon():Void {}
 
 /*	@:functionCode('
 		HWND hd;

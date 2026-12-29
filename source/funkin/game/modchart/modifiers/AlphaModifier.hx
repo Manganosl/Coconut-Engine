@@ -210,9 +210,10 @@ class AlphaModifier extends NoteModifier
 
 	override function updateReceptor(beat:Float, receptor:StrumNote, pos:DrawInstruction, player:Int){
 		if(receptor.parentField != null && !receptor.leaving){
-			//if(mesh != null){
-			//	mesh.alphaMult = (1 - subVal(sPathAlpha, player)) * (1 - colVal(cPathAlpha, receptor.noteData, player));
-			//}
+			var mesh = receptor.parentField.notePathGroup.findPath(receptor.noteData);
+			if(mesh != null){
+				mesh.alphaMult = (1 - subVal(sPathAlpha, player)) * (1 - colVal(cPathAlpha, receptor.noteData, player));
+			}
 		}
 	}
 
