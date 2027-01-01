@@ -9,6 +9,7 @@ import flixel.util.FlxStringUtil;
 import flixel.util.FlxDestroyUtil;
 import flixel.input.keyboard.FlxKey;
 import funkin.backend.utils.WindowUtil;
+import funkin.backend.utils.helpers.ResizableState;
 
 import lime.utils.Assets;
 import lime.media.AudioBuffer;
@@ -71,7 +72,7 @@ enum abstract ChartingTheme(String)
 	var CUSTOM = 'custom';
 }
 
-class ChartEditorState extends MusicBeatState {
+class ChartEditorState extends MusicBeatState implements ResizableState {
 	public static var chartPath:String = null;
 
 	var _file:FileReference;
@@ -234,6 +235,8 @@ class ChartEditorState extends MusicBeatState {
 	var _keysPressedBuffer:Array<Bool> = [];
 
 	var tipBg:FlxSprite;
+	var tipText:FlxText;
+	var relayoutPending:Bool = false;
 	var fullTipText:FlxText;
 	
 	var vortexEnabled:Bool = false;
@@ -295,6 +298,11 @@ class ChartEditorState extends MusicBeatState {
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		bg.zoomFactor = 0;
 		bg.scrollFactor.set();
+
+		final bgScale:Float = Math.max(FlxG.width / bg.frameWidth, FlxG.height / bg.frameHeight);
+		bg.scale.set(bgScale, bgScale);
+		bg.updateHitbox();
+		bg.screenCenter();
 		add(bg);
 
 		if(chartEditorSave.data.autoSave != null) autoSaveCap = chartEditorSave.data.autoSave;
@@ -359,7 +367,7 @@ class ChartEditorState extends MusicBeatState {
 		UI.stageDropDown.list = loadFileList('stages/', 'data/stageList.txt');
 		onChartLoaded();
 
-		var tipText:FlxText = new FlxText(FlxG.width - 220, FlxG.height - 30, 200, 'Press F1 for Help', 20);
+		tipText = new FlxText(FlxG.width - 220, FlxG.height - 30, 200, 'Press F1 for Help', 20);
 		tipText.cameras = [camUI];
 		tipText.setFormat(null, 16, FlxColor.WHITE, RIGHT);
 		tipText.borderColor = FlxColor.BLACK;
@@ -606,7 +614,34 @@ class ChartEditorState extends MusicBeatState {
 	var isCrosshair:Bool = false;
 	var intendedCamZoom:Float = 1;
 	var intendedCamX:Float = 0;
+	override function onResize(width:Int, height:Int):Void {
+		super.onResize(width, height);
+		relayoutPending = true;
+	}
+
 	override function update(elapsed:Float){
+		if(relayoutPending && UI != null && gridBg != null && tipText != null && fullTipText != null){
+			relayoutPending = false;
+			createGrids();
+			for(note in notes)
+				positionNoteXByData(note);
+			for(note in events){
+				positionNoteXByData(note, null, true);
+				note.eventText.x = note.x - note.eventText.width - 10;
+			}
+			loadSection();
+			UI.relayout();
+			tipText.setPosition(FlxG.width - 220, FlxG.height - 30);
+			tipBg.scale.set(FlxG.width, FlxG.height);
+			tipBg.updateHitbox();
+			fullTipText.fieldWidth = FlxG.width - 200;
+			fullTipText.screenCenter();
+
+			var bgScale:Float = Math.max(FlxG.width / bg.frameWidth, FlxG.height / bg.frameHeight);
+			bg.scale.set(bgScale, bgScale);
+			bg.updateHitbox();
+			bg.screenCenter();
+		}
 		syncBpmMap();
 		var chartWheel:Int = UI.isOverlapping() ? 0 : FlxG.mouse.wheel;
 		if(UI.pendingLaneAdd){

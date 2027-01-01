@@ -8,6 +8,8 @@ import funkin.states.menus.TitleState;
 import funkin.states.scripted.ScriptedState;
 import funkin.states.init.OutdatedState;
 import funkin.backend.utils.helpers.FunkinRatioScaleMode;
+import funkin.backend.utils.helpers.EditorScaleMode;
+import funkin.backend.utils.helpers.ResizableState;
 import flixel.addons.transition.FlxTransitionableState;
 import funkin.scripting.GlobalHandler;
 import lime.app.Application;
@@ -37,7 +39,14 @@ class Init extends FlxState {
 		FlxG.keys.preventDefaultKeys = [TAB];
 		FlxG.mouse.visible = false;
 		FlxG.scaleMode = new FunkinRatioScaleMode();
-		FlxG.signals.preStateSwitch.add((cast FlxG.scaleMode : FunkinRatioScaleMode).resetSize);
+		FlxG.signals.preStateCreate.add(function(next:FlxState){
+			if(Std.isOfType(next, ResizableState)){
+				if(!Std.isOfType(FlxG.scaleMode, EditorScaleMode)) FlxG.scaleMode = new EditorScaleMode();
+				return;
+			}
+			if(!Std.isOfType(FlxG.scaleMode, FunkinRatioScaleMode)) FlxG.scaleMode = new FunkinRatioScaleMode();
+			(cast FlxG.scaleMode : FunkinRatioScaleMode).resetSize();
+		});
 		FlxG.signals.stateSwitched.add(()->{
 			funkin.objects.notes.PlayField.fields = [];
 		});
@@ -51,7 +60,7 @@ class Init extends FlxState {
 		#if CHECK_FOR_UPDATES
 		if(ClientPrefs.data.checkForUpdates) {
 			Log.hxTrace('checking for update');
-			var http = new haxe.Http("https://raw.githubusercontent.com/Manganosl/Coconut-Engine/refs/heads/main/CurrentVersion.md");
+			var http = new haxe.Http("https://raw.githubusercontent.com/Manganosl/NotePulse-Engine/refs/heads/main/CurrentVersion.md");
 
 			http.onData = function (data:String)
 			{
@@ -99,7 +108,7 @@ class Init extends FlxState {
 		var useModState:Bool = Mods.currentLoadedMod != "" && Mods.modPack != null && !Mods.multipleForcedMods && Mods.modPack.forceStates;
 		if(useModState){
 			GlobalHandler.loadGlobalHX();
-			Application.current.window.title = (Mods.modPack.name != null && Mods.modPack.name != "") ? Mods.modPack.name : "Coconut Engine";
+			Application.current.window.title = (Mods.modPack.name != null && Mods.modPack.name != "") ? Mods.modPack.name : "NotePulse Engine";
 		}
 
 		if(Mods.multipleForcedMods){

@@ -28,7 +28,6 @@ class ModManager implements flixel.util.FlxDestroyUtil.IFlxDestroyable {
 			ReverseModifier,
 			InvertModifier,
 			DrunkModifier,
-			FreezeModifier,
 			ExtrasModifier,
 			BeatModifier,
 			AlphaModifier,
@@ -47,7 +46,8 @@ class ModManager implements flixel.util.FlxDestroyUtil.IFlxDestroyable {
 			SchmovinDrunkModifier,
 			WiggleModifier,
 			FieldModifier,
-			ScrollVelocityModifier
+			ScrollVelocityModifier,
+			DrawnPathModifier
 		];
 		for (mod in quickRegs)
 			quickRegister(Type.createInstance(mod, [this]));

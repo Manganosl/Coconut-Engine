@@ -47,11 +47,14 @@ class ChartEditorUI extends FlxSpriteContainer implements UIEventHandler.UIEvent
 	public var sliderIsDragging:Bool = false;
 	public var sliderWasPlaying:Bool = false;
 
+	var lastWidth:Int = FlxG.width;
+	var lastHeight:Int = FlxG.height;
+
 	public var songPosSlider:UIVerticalSlider;
 	public var mainBox:UIBox;
-	public var mainBoxPosition:FlxPoint = FlxPoint.get(920, 40);
+	public var mainBoxPosition:FlxPoint = FlxPoint.get(FlxG.width - 360, 40);
 	public var infoBox:UIBox;
-	public var infoBoxPosition:FlxPoint = FlxPoint.get(1000, 360);
+	public var infoBoxPosition:FlxPoint = FlxPoint.get(FlxG.width - 280, 360);
 	public var upperBox:UIBox;
 
 	public var infoText:FlxText;
@@ -1603,6 +1606,25 @@ class ChartEditorUI extends FlxSpriteContainer implements UIEventHandler.UIEvent
 		addViewTab();
 		//
     }
+
+	public function relayout(){
+		remove(songPosSlider);
+		songPosSlider.destroy();
+		createSongSlider();
+
+		var ratioX:Float = FlxG.width / lastWidth;
+		var ratioY:Float = FlxG.height / lastHeight;
+		mainBox.x = mainBox.x * ratioX;
+		mainBox.y = mainBox.y * ratioY;
+		infoBox.x = infoBox.x * ratioX;
+		infoBox.y = infoBox.y * ratioY;
+
+		lastWidth = FlxG.width;
+		lastHeight = FlxG.height;
+
+		mainBoxPosition.set(FlxG.width - 360, 40);
+		infoBoxPosition.set(FlxG.width - 280, 360);
+	}
 
     function createSongSlider(){
 		songPosSlider = new UIVerticalSlider(0, 0, null, (FlxG.sound.music != null && FlxG.sound.music.length > 0) ? (Conductor.songPosition / FlxG.sound.music.length) * FlxG.height : 0, 0, FlxG.height, FlxG.height, 0xFF4D4D4D, FlxColor.WHITE);
